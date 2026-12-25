@@ -17,6 +17,7 @@
         "socket.io-client": "^4.4.1"
     },
     "scripts": {
+        "start": "node server.js",
         "app": "node server.js",
         "sync-socket-client": "cp node_modules/socket.io-client/dist/socket.io.min.js public/assets/js/socket.io.js"
     },
