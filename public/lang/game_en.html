@@ -15,8 +15,19 @@
                 <script type="text/javascript" src="../assets/js/socket.io.js"></script>
                 <script type="text/javascript" src="../assets/js/connection.js"></script>
                 <script type="text/javascript" src="../assets/js/app.js"></script>
+                <script type="text/javascript">
+                        if (new URLSearchParams(location.search).get('clean') === '1') {
+                                document.documentElement.classList.add('clean-pending');
+                                document.addEventListener('DOMContentLoaded', function () {
+                                        document.body.classList.add('clean');
+                                });
+                        }
+                </script>
         </head>
         <body>
+                <a href="/" class="back-btn" title="Back to home">
+                        <span class="arrow">↩</span> Back
+                </a>
                 <div id="statusBadge">🔴 Not Connected</div>
                 <div class="main">
                         <div class="container">
