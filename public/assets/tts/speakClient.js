@@ -1,96 +1,192 @@
-var speakWorker;
-try {
-    speakWorker = new Worker('../assets/tts/speakWorker.js');
-} catch(e) {
-    console.log('speak.js warning: no worker support');
-}
+/**
+ * speakClient.js — Web Speech API + Google TTS fallback
+ *
+ * نفس توقيع speak(text, args) الأصلي، فـ app.js ما يحتاج تعديل.
+ *
+ * الاستراتيجية:
+ *   1. Web Speech API (speechSynthesis) مع صوت مطابق للغة.
+ *   2. لو ما في أصوات (OBS/CEF) → Google Translate TTS.
+ *
+ * اللغة تُكتشف من <html lang="ar"> → ar-SA، <html lang="en"> → en-US.
+ */
+(function () {
+    'use strict';
 
-function speak(text, args) {
-    var PROFILE = 0;
+    var GOOGLE_TTS_URL = 'https://translate.google.com/translate_tts';
+    var DEFAULT_LANG = detectLang();
+    var MAX_GOOGLE_TTS_CHARS = 200;
 
-    function parseWav(wav) {
-        function readInt(i, bytes) {
-            var ret = 0;
-            var shft = 0;
-            while (bytes) {
-                ret += wav[i] << shft;
-                shft += 8;
-                i++;
-                bytes--;
-            }
-            return ret;
-        }
-        if (readInt(20, 2) != 1) throw 'Invalid compression code, not PCM';
-        if (readInt(22, 2) != 1) throw 'Invalid number of channels, not 1';
-        return {
-            sampleRate: readInt(24, 4),
-            bitsPerSample: readInt(34, 2),
-            samples: wav.subarray(44)
-        };
+    var voicesAvailable = false;
+    var arabicVoice = null;
+    var englishVoice = null;
+    var voiceRefreshTimer = null;
+
+    function detectLang() {
+        var docLang = (document.documentElement.lang || 'en').toLowerCase();
+        if (docLang.indexOf('ar') === 0) return 'ar-SA';
+        return 'en-US';
     }
 
-    function playHTMLAudioElement(wav) {
-        function encode64(data) {
-            var BASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-            var PAD = '=';
-            var ret = '';
-            var leftchar = 0;
-            var leftbits = 0;
-            for (var i = 0; i < data.length; i++) {
-                leftchar = (leftchar << 8) | data[i];
-                leftbits += 8;
-                while (leftbits >= 6) {
-                    var curr = (leftchar >> (leftbits-6)) & 0x3f;
-                    leftbits -= 6;
-                    ret += BASE[curr];
-                }
-            }
-            if (leftbits == 2) {
-                ret += BASE[(leftchar&3) << 4];
-                ret += PAD + PAD;
-            } else if (leftbits == 4) {
-                ret += BASE[(leftchar&0xf) << 2];
-                ret += PAD;
-            }
-            return ret;
-        }
+    function pickVoices() {
+        if (!('speechSynthesis' in window)) return;
+        var voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return;
 
-        var tssBox = document.getElementById("tts");
-        if (!tssBox) return;
-        tssBox.setAttribute("src", "data:audio/x-wav;base64,"+encode64(wav));
-        tssBox.muted = false;
-        var playPromise = tssBox.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(function(err) {
-                console.warn('speak.js: audio play failed', err);
-            });
+        voicesAvailable = true;
+
+        arabicVoice = voices.find(function (v) { return v.lang === 'ar-SA'; })
+            || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ar') === 0; })
+            || null;
+
+        englishVoice = voices.find(function (v) { return v.lang === 'en-US'; })
+            || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en') === 0; })
+            || null;
+    }
+
+    function refreshVoices() {
+        pickVoices();
+        if (!voicesAvailable) {
+            if (voiceRefreshTimer) clearTimeout(voiceRefreshTimer);
+            voiceRefreshTimer = setTimeout(refreshVoices, 250);
         }
     }
 
-    function handleWav(wav) {
-        var startTime = Date.now();
+    if ('speechSynthesis' in window) {
+        refreshVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = refreshVoices;
+        }
+    }
+
+    // ---- Web Speech API ----
+    function speakWebSpeech(text, lang, args) {
+        var synth = window.speechSynthesis;
+        try { synth.cancel(); } catch (e) {}
+
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+
+        if (typeof args.rate === 'number') {
+            u.rate = Math.max(0.1, Math.min(10, args.rate));
+        } else if (typeof args.speed === 'number') {
+            u.rate = Math.max(0.1, Math.min(10, args.speed / 150));
+        }
+
+        if (typeof args.pitch === 'number') {
+            u.pitch = args.pitch > 2
+                ? Math.max(0, Math.min(2, args.pitch / 100))
+                : Math.max(0, Math.min(2, args.pitch));
+        }
+
+        if (typeof args.volume === 'number') {
+            u.volume = Math.max(0, Math.min(1, args.volume));
+        }
+
+        var isArabic = lang.toLowerCase().indexOf('ar') === 0;
+        var voice = isArabic ? arabicVoice : englishVoice;
+        if (voice) u.voice = voice;
+
+        setTimeout(function () {
+            try { synth.speak(u); } catch (e) { console.warn('speak: webSpeech failed', e); }
+        }, 40);
+    }
+
+    // ---- Google Translate TTS fallback ----
+    function getOrCreateAudio() {
+        var audio = document.getElementById('__speak_fallback_audio');
+        if (!audio) {
+            audio = new Audio();
+            audio.id = '__speak_fallback_audio';
+            audio.style.display = 'none';
+            audio.preload = 'auto';
+            document.body.appendChild(audio);
+        }
+        return audio;
+    }
+
+    function splitForGoogle(text) {
+        if (text.length <= MAX_GOOGLE_TTS_CHARS) return [text];
+        var chunks = [];
+        var remaining = text;
+        while (remaining.length > 0) {
+            var slice = remaining.slice(0, MAX_GOOGLE_TTS_CHARS);
+            var lastSpace = slice.lastIndexOf(' ');
+            if (lastSpace > MAX_GOOGLE_TTS_CHARS * 0.5) {
+                slice = slice.slice(0, lastSpace);
+            }
+            chunks.push(slice);
+            remaining = remaining.slice(slice.length).replace(/^\s+/, '');
+        }
+        return chunks;
+    }
+
+    function playGoogleTTS(text, lang) {
+        var tl = lang.split('-')[0];
+        var chunks = splitForGoogle(text);
+        var audio = getOrCreateAudio();
+        var idx = 0;
+
+        function playNext() {
+            if (idx >= chunks.length) return;
+            var chunk = chunks[idx++];
+            var url = GOOGLE_TTS_URL
+                + '?ie=UTF-8'
+                + '&q=' + encodeURIComponent(chunk)
+                + '&tl=' + encodeURIComponent(tl)
+                + '&client=tw-ob';
+            audio.src = url;
+            var p = audio.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(function (e) { console.warn('Google TTS play failed:', e); });
+            }
+        }
+
+        audio.onended = playNext;
+        audio.onerror = function () { console.warn('Google TTS audio error'); };
+        playNext();
+    }
+
+    // ---- Public API ----
+    function speak(text, args) {
+        if (!text || typeof text !== 'string') return;
+        args = args || {};
+
+        var lang = args.lang || DEFAULT_LANG;
+
+        if ('speechSynthesis' in window && voicesAvailable &&
+            (arabicVoice || englishVoice || window.speechSynthesis.getVoices().length > 0)) {
+            speakWebSpeech(text, lang, args);
+        } else {
+            playGoogleTTS(text, lang);
+        }
+    }
+
+    // Auto-unlock audio on first gesture (Chrome autoplay)
+    function unlock() {
         try {
-            var data = parseWav(wav);
-            playHTMLAudioElement(wav);
-            if (PROFILE) console.log('speak.js: wav processing took ' + (Date.now()-startTime).toFixed(2) + ' ms');
-        } catch (e) {
-            console.warn('speak.js: invalid wav data', e);
-        }
+            var audio = getOrCreateAudio();
+            audio.muted = true;
+            audio.play().catch(function () {});
+            audio.pause();
+            audio.muted = false;
+        } catch (e) {}
     }
+    ['click', 'keydown', 'touchstart'].forEach(function (evt) {
+        window.addEventListener(evt, unlock, { once: true, passive: true });
+    });
 
-    if (args && args.noWorker) {
-        var startTime = Date.now();
-        var wav = generateSpeech(text, args);
-        if (PROFILE) console.log('speak.js: processing took ' + (Date.now()-startTime).toFixed(2) + ' ms');
-        handleWav(wav);
-    } else if (speakWorker) {
-        var startTime = Date.now();
-        speakWorker.onmessage = function(event) {
-            if (PROFILE) console.log('speak.js: worker processing took ' + (Date.now()-startTime).toFixed(2) + ' ms');
-            handleWav(event.data);
+    window.speak = speak;
+
+    // Debug helper — شغّلها من الكونسول
+    window.__speakDebug = function () {
+        return {
+            lang: DEFAULT_LANG,
+            voicesAvailable: voicesAvailable,
+            arabicVoice: arabicVoice ? arabicVoice.name + ' (' + arabicVoice.lang + ')' : null,
+            englishVoice: englishVoice ? englishVoice.name + ' (' + englishVoice.lang + ')' : null,
+            speechSynthesisSupported: 'speechSynthesis' in window,
+            totalVoices: ('speechSynthesis' in window) ? window.speechSynthesis.getVoices().length : 0,
+            strategy: voicesAvailable ? 'webSpeech' : 'googleTTS',
         };
-        speakWorker.postMessage({ text: text, args: args });
-    } else {
-        console.warn('speak.js: no worker, no noWorker flag — TTS skipped');
-    }
-}
+    };
+})();
