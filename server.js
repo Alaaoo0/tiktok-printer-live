@@ -5,79 +5,135 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { TikTokConnectionWrapper, getGlobalConnectionCount } from './connectionWrapper.js';
-import { WebcastEvent } from 'tiktok-live-connector';
+import { WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 
 const app = express();
 const httpServer = createServer(app);
 
-// Enable cross origin resource sharing
+// CORS — للتطوير المحلي. للإنتاج، قيّد origin.
 const io = new Server(httpServer, {
     cors: {
-        origin: '*'
+        origin: '*',
+        methods: ['GET', 'POST']
     }
 });
 
+// خريطة أحداث البث — تُستخدم للتحقق من التوفر في الإصدار المثبّت
+const EVENT_MAP = [
+    ['ROOM_USER',        'roomUser'],
+    ['MEMBER',           'member'],
+    ['CHAT',             'chat'],
+    ['GIFT',             'gift'],
+    ['SOCIAL',           'social'],
+    ['LIKE',             'like'],
+    ['QUESTION_NEW',     'questionNew'],
+    ['LINK_MIC_BATTLE',  'linkMicBattle'],
+    ['LINK_MIC_ARMIES',  'linkMicArmies'],
+    ['LIVE_INTRO',       'liveIntro'],
+];
+
+// تحقّق مرة واحدة عند الإقلاع من توفر الأحداث
+for (const [eventName] of EVENT_MAP) {
+    if (!WebcastEvent[eventName]) {
+        console.warn(`[server] WebcastEvent.${eventName} غير متوفر في هذا الإصدار من tiktok-live-connector`);
+    }
+}
+if (!ControlEvent?.STREAM_END && !WebcastEvent?.STREAM_END) {
+    console.warn('[server] لا STREAM_END في ControlEvent ولا WebcastEvent — حدث streamEnd سيكون معطلاً');
+}
+
 io.on('connection', (socket) => {
-    let tiktokConnectionWrapper;
+    let tiktokConnectionWrapper = null;
 
-    socket.on('setUniqueId', (uniqueId, options) => {
+    socket.on('setUniqueId', async (uniqueId, options) => {
+        // 1) تحقّق من uniqueId
+        if (typeof uniqueId !== 'string' || uniqueId.trim().length === 0) {
+            socket.emit('disconnected', 'Invalid uniqueId');
+            return;
+        }
 
-        // Prohibit the client from specifying these options (for security reasons)
-        if (typeof options === 'object') {
+        // 2) منع العميل من تحديد خيارات حساسة (حماية options من null)
+        if (options && typeof options === 'object') {
             delete options.requestOptions;
             delete options.websocketOptions;
         }
 
-        // Is the client already connected to a stream? => Disconnect
+        // 3) افصل الاتصال القديم ونظّف المستمعين (منع تسريب الذاكرة)
         if (tiktokConnectionWrapper) {
-            tiktokConnectionWrapper.disconnect();
+            try {
+                if (tiktokConnectionWrapper.connection?.removeAllListeners) {
+                    tiktokConnectionWrapper.connection.removeAllListeners();
+                }
+                await Promise.resolve(tiktokConnectionWrapper.disconnect());
+            } catch (e) {
+                console.warn('[server] disconnect error:', e?.message || e);
+            }
+            tiktokConnectionWrapper = null;
         }
 
-        // Connect to the given username (uniqueId)
+        // 4) اتصل بالمستخدم
         try {
-            tiktokConnectionWrapper = new TikTokConnectionWrapper(uniqueId, options, true);
-            tiktokConnectionWrapper.connect();            
-        } catch(err) {
+            tiktokConnectionWrapper = new TikTokConnectionWrapper(uniqueId.trim(), options, true);
+            tiktokConnectionWrapper.connect();
+        } catch (err) {
             socket.emit('disconnected', err.toString());
             return;
         }
 
-        // Redirect wrapper control events once
+        // 5) أحداث التحكم
         tiktokConnectionWrapper.once('connected', state => socket.emit('tiktokConnected', state));
         tiktokConnectionWrapper.once('disconnected', reason => socket.emit('tiktokDisconnected', reason));
 
-        // Notify client when stream ends
-        tiktokConnectionWrapper.connection.on(WebcastEvent.STREAM_END, () => socket.emit('streamEnd'));
+        // 6) STREAM_END — من ControlEvent إذا متوفر، وإلا WebcastEvent
+        const streamEndEvt = ControlEvent?.STREAM_END || WebcastEvent?.STREAM_END;
+        if (streamEndEvt) {
+            tiktokConnectionWrapper.connection.on(streamEndEvt, () => socket.emit('streamEnd'));
+        } else {
+            console.warn('[server] STREAM_END غير متوفر — تم تخطي مستمع streamEnd');
+        }
 
-        // Redirect message events using new WebcastEvent enum
-        tiktokConnectionWrapper.connection.on(WebcastEvent.ROOM_USER, msg => socket.emit('roomUser', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.MEMBER, msg => socket.emit('member', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.CHAT, msg => socket.emit('chat', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.GIFT, msg => socket.emit('gift', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.SOCIAL, msg => socket.emit('social', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.LIKE, msg => socket.emit('like', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.QUESTION_NEW, msg => socket.emit('questionNew', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.LINK_MIC_BATTLE, msg => socket.emit('linkMicBattle', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.LINK_MIC_ARMIES, msg => socket.emit('linkMicArmies', msg));
-        tiktokConnectionWrapper.connection.on(WebcastEvent.LIVE_INTRO, msg => socket.emit('liveIntro', msg));
+        // 7) أحداث Webcast مع فلترة الهدايا المتسلسلة
+        for (const [eventName, socketName] of EVENT_MAP) {
+            const evt = WebcastEvent[eventName];
+            if (!evt) {
+                continue; // تحذير سبق عند الإقلاع
+            }
+            if (eventName === 'GIFT') {
+                tiktokConnectionWrapper.connection.on(evt, msg => {
+                    // الهدايا المتسلسلة: نتجاهل repeatEnd=false، نرسل فقط عند الانتهاء
+                    if (msg.giftType === 1 && !msg.repeatEnd) return;
+                    socket.emit(socketName, msg);
+                });
+            } else {
+                tiktokConnectionWrapper.connection.on(evt, msg => socket.emit(socketName, msg));
+            }
+        }
     });
 
-    socket.on('disconnect', () => {
-        if(tiktokConnectionWrapper) {
-            tiktokConnectionWrapper.disconnect();
+    socket.on('disconnect', async () => {
+        if (tiktokConnectionWrapper) {
+            try {
+                if (tiktokConnectionWrapper.connection?.removeAllListeners) {
+                    tiktokConnectionWrapper.connection.removeAllListeners();
+                }
+                await Promise.resolve(tiktokConnectionWrapper.disconnect());
+            } catch (e) {
+                console.warn('[server] disconnect error:', e?.message || e);
+            }
+            tiktokConnectionWrapper = null;
         }
     });
 });
 
-// Emit global connection statistics
+// إحصائيات الاتصال العامة
 setInterval(() => {
     io.emit('statistic', { globalConnectionCount: getGlobalConnectionCount() });
-}, 5000)
+}, 5000);
 
-// Serve frontend files
+// خدمة ملفات الواجهة
 app.use(express.static('public'));
 
-// Start http listener
+// تشغيل السيرفر
 const port = process.env.PORT || 8081;
 httpServer.listen(port);
 console.info(`Server running! Please visit http://localhost:${port}`);
