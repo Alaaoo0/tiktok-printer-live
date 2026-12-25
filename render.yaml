@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: tiktok-printer
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "18.20.0"
