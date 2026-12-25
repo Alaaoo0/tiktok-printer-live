@@ -1,23 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
         <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                <title>Tiktok Printer — Menu</title>
-                <meta name="description" content="Tiktok Printer — interactive guessing game for TikTok Live">
+                <title>Tiktok Printer — القائمة</title>
+                <meta name="description" content="Tiktok Printer — لعبة تخمين الكلمات لـ TikTok Live">
                 <link rel="stylesheet" href="assets/css/reset.css?v=1.0">
                 <link rel="stylesheet" href="assets/css/style.css?v=1.0">
                 <style>
-                        .menu-header { margin: 3rem 0; font-size: 1.5rem; }
+                        .menu-wrap { padding: 40px 20px; text-align: center; background: #111; color: #fff; min-height: 100vh; }
+                        .menu-wrap a {
+                                display: block;
+                                padding: 16px;
+                                margin: 12px auto;
+                                max-width: 320px;
+                                background: #1976d2;
+                                color: #fff;
+                                text-decoration: none;
+                                border-radius: 10px;
+                                font-weight: 700;
+                                font-size: 1.1rem;
+                        }
+                        .menu-wrap a:hover { background: #1565c0; }
+                        .menu-wrap h1 { margin-bottom: 32px; }
                 </style>
         </head>
         <body>
-                <div class="main">
-                        <div class="container">
-                                <div class="menu-header text-center text-bold">Tiktok Printer</div>
-                                <a href="lang/game_en.html" class="d-block mb-3 text-center text-bold">💬 English</a>
-                                <a href="lang/game_ar.html" class="d-block mb-3 text-center text-bold">💬 العربية</a>
-                        </div>
+                <div class="menu-wrap">
+                        <h1>Tiktok Printer</h1>
+                        <a href="lang/game_ar.html">🖥️ صفحة العرض (عربي)</a>
+                        <a href="lang/game_en.html">🖥️ Overlay (English)</a>
+                        <a href="control.html" style="background:#e53935;">🎛️ صفحة التحكم</a>
                 </div>
         </body>
 </html>
