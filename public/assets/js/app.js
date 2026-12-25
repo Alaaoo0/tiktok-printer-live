@@ -5,15 +5,36 @@ let gameSelectedWord = null;
 let gameTimer = null;
 let gameStatus = false;
 
-// Config (defaults — تُحدَّث من صفحة التحكم)
+// Config — الافتراضي: الإعجابات مطفية (تجنب سبام)
 let confComment = true;
-let confLike = true;
+let confLike = false;
 let confShare = true;
 let confJoin = false;
 
 const FALLBACK_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%23e6f7ff'/><circle cx='32' cy='24' r='12' fill='%231890ff'/><path d='M12 60c0-11 9-20 20-20s20 9 20 20' fill='%231890ff'/></svg>"
 );
+
+// ---- Rate limit per user ----
+const userLastComment = new Map();
+const userLastLike = new Map();
+const userLastGift = new Map();
+const COMMENT_COOLDOWN_MS = 4000;
+const LIKE_COOLDOWN_MS = 8000;
+const GIFT_COOLDOWN_MS = 2000;
+
+function shouldProcess(map, userId, cooldownMs) {
+    if (!userId) return true;
+    const now = Date.now();
+    const last = map.get(userId) || 0;
+    if (now - last < cooldownMs) return false;
+    map.set(userId, now);
+    if (map.size > 500) {
+        const cutoff = now - cooldownMs * 10;
+        for (const [k, t] of map) if (t < cutoff) map.delete(k);
+    }
+    return true;
+}
 
 // ---- Toast ----
 function toast(msg) {
@@ -39,11 +60,11 @@ function toast(msg) {
 function normalizeArabic(str) {
     if (typeof str !== 'string') return '';
     return str
-        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // تشكيل
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
         .replace(/[أإآٱ]/g, 'ا')
         .replace(/ى/g, 'ي')
         .replace(/ة/g, 'ه')
-        .replace(/\u200c|\u200d|\u200e|\u200f/g, '') // محارف اتجاه
+        .replace(/\u200c|\u200d|\u200e|\u200f/g, '')
         .replace(/\s+/g, ' ')
         .trim()
         .toLowerCase();
@@ -188,7 +209,7 @@ function addContent(payload) {
 function addMessage(data, msg) {
     let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
     let message = sanitize(msg);
-    if (message.trim() === '') return; // تجاهل التعليقات الفاضية (حظر TikTok)
+    if (message.trim() === '') return;
 
     let command = message.split(' ')[0];
     if (command === '/say' || command === '/ngomong') {
@@ -211,7 +232,6 @@ function getAvatarUrl(user) {
         || FALLBACK_AVATAR;
 }
 
-// قيمة الهدية الواحدة بالـ diamonds (بدون repeatCount)
 function getGiftDiamonds(data) {
     if (data.gift && typeof data.gift.diamondCount === 'number') return data.gift.diamondCount;
     if (data.giftDetails && typeof data.giftDetails.diamondCount === 'number') return data.giftDetails.diamondCount;
@@ -224,7 +244,6 @@ function addGift(data) {
     let giftName = (data.gift && data.gift.name) ? data.gift.name : 'gift';
     let diamonds = getGiftDiamonds(data);
 
-    // هدية 100+ 💎 => اطبع الصورة
     if (diamonds >= 100) {
         addPhoto(data, 'gift');
         playSound(2);
@@ -232,7 +251,6 @@ function addGift(data) {
         return;
     }
 
-    // هدية أقل (وردة، قلب، إلخ) => شكر فقط
     let msg;
     if (typeof MSG_GIFT !== 'undefined') {
         msg = MSG_GIFT.replace('|username|', sanitize(userName));
@@ -260,43 +278,46 @@ function addPhoto(data, reason) {
     );
 }
 
-// ---- Socket events ----
+// ---- Socket events (مع rate limit) ----
 connection.on('chat', (data) => {
+    const userId = data.user && (data.user.uniqueId || data.user.nickname);
+    if (!shouldProcess(userLastComment, userId, COMMENT_COOLDOWN_MS)) {
+        console.log('rate-limited comment:', userId);
+        return;
+    }
     addMessage(data, data.comment);
     checkWinner(data, data.comment);
 });
 
 connection.on('gift', (data) => {
     if (isPendingStreak(data)) return;
+    const userId = data.user && (data.user.uniqueId || data.user.nickname);
+    if (!shouldProcess(userLastGift, userId, GIFT_COOLDOWN_MS)) {
+        console.log('rate-limited gift:', userId);
+        return;
+    }
     addGift(data);
 });
 
 connection.on('like', (data) => {
-    if (typeof data.totalLikeCount === 'number' && confLike) {
-        let label = typeof data.label === 'string' ? data.label : '';
-        let msg = label.replace('{0:user}', '');
-        if (msg.includes('likes')) msg = msg.replace('likes', `${data.likeCount} likes`);
-        if (msg.trim() !== '') addMessage(data, msg);
-    }
+    if (typeof data.totalLikeCount !== 'number' || !confLike) return;
+    const userId = data.user && (data.user.uniqueId || data.user.nickname);
+    if (!shouldProcess(userLastLike, userId, LIKE_COOLDOWN_MS)) return;
+    let label = typeof data.label === 'string' ? data.label : '';
+    let msg = label.replace('{0:user}', '');
+    if (msg.includes('likes')) msg = msg.replace('likes', `${data.likeCount} likes`);
+    if (msg.trim() !== '') addMessage(data, msg);
 });
 
 connection.on('social', (data) => {
-    if (confShare) {
-        let label = typeof data.label === 'string' ? data.label : '';
-        addMessage(data, label.replace('{0:user}', ''));
-    }
+    if (!confShare) return;
+    let label = typeof data.label === 'string' ? data.label : '';
+    addMessage(data, label.replace('{0:user}', ''));
 });
 
-let joinMsgDelay = 0;
 connection.on('member', (data) => {
-    let addDelay = 250;
-    if (joinMsgDelay > 500) addDelay = 100;
-    if (joinMsgDelay > 1000) addDelay = 0;
-    joinMsgDelay += addDelay;
-    setTimeout(() => {
-        joinMsgDelay -= addDelay;
-        if (confJoin) addMessage(data, 'joined');
-    }, joinMsgDelay);
+    if (!confJoin) return;
+    addMessage(data, 'joined');
 });
 
 connection.on('streamEnd', () => {
