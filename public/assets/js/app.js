@@ -11,6 +11,10 @@ let confLike = true;
 let confShare = true;
 let confJoin = false;
 
+const FALLBACK_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%23e6f7ff'/><circle cx='32' cy='24' r='12' fill='%231890ff'/><path d='M12 60c0-11 9-20 20-20s20 9 20 20' fill='%231890ff'/></svg>"
+);
+
 // ---- Toast ----
 function toast(msg) {
     let el = document.getElementById('__toast');
@@ -31,6 +35,20 @@ function toast(msg) {
     el._t = setTimeout(() => { el.style.opacity = '0'; }, 2500);
 }
 
+// ---- تطبيع النص العربي للمقارنة ----
+function normalizeArabic(str) {
+    if (typeof str !== 'string') return '';
+    return str
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // تشكيل
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\u200c|\u200d|\u200e|\u200f/g, '') // محارف اتجاه
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
 // ---- إعداد الصفحة ----
 $(document).ready(() => {
     function resizeContainer() {
@@ -45,7 +63,7 @@ $(document).ready(() => {
     $(window).resize(resizeContainer);
 });
 
-// ---- START GAME (تُستدعى من صفحة التحكم) ----
+// ---- START GAME ----
 function startGame() {
     if (gameStatus) return;
     playSound(1);
@@ -130,15 +148,17 @@ function loadGame() {
 }
 
 function checkWinner(data, msg) {
-    if (typeof gameSelectedWord === 'string' && typeof msg === 'string') {
-        if (gameSelectedWord.trim().toLowerCase() === msg.trim().toLowerCase()) {
-            addPhoto(data, 'winner');
-            playSound(4);
-            let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
-            let tssMsg = MSG_WINNER.replace('|username|', userName);
-            speakTTS(tssMsg);
-            loadGame();
-        }
+    if (typeof gameSelectedWord !== 'string' || typeof msg !== 'string') return;
+    const a = normalizeArabic(gameSelectedWord);
+    const b = normalizeArabic(msg);
+    if (a.length === 0 || b.length === 0) return;
+    if (a === b) {
+        addPhoto(data, 'winner');
+        playSound(4);
+        let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
+        let tssMsg = MSG_WINNER.replace('|username|', userName);
+        speakTTS(tssMsg);
+        loadGame();
     }
 }
 
@@ -168,6 +188,8 @@ function addContent(payload) {
 function addMessage(data, msg) {
     let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
     let message = sanitize(msg);
+    if (message.trim() === '') return; // تجاهل التعليقات الفاضية (حظر TikTok)
+
     let command = message.split(' ')[0];
     if (command === '/say' || command === '/ngomong') {
         let cleanText = message.replace('/say', '').replace('/ngomong', '');
@@ -181,37 +203,36 @@ function addMessage(data, msg) {
 }
 
 function getAvatarUrl(user) {
-    if (!user) return '/assets/img/image.png';
+    if (!user) return FALLBACK_AVATAR;
     return user.avatarThumb
         || user.avatarMedium
         || user.avatarLarger
         || user.profilePictureUrl
-        || '/assets/img/image.png';
+        || FALLBACK_AVATAR;
 }
 
-function getDiamondValue(data) {
-    const d = (data.gift && typeof data.gift.diamondCount === 'number') ? data.gift.diamondCount
-            : (data.giftDetails && typeof data.giftDetails.diamondCount === 'number') ? data.giftDetails.diamondCount
-            : (typeof data.diamondCount === 'number') ? data.diamondCount
-            : 0;
-    const repeat = data.repeatCount || 1;
-    return d * repeat;
+// قيمة الهدية الواحدة بالـ diamonds (بدون repeatCount)
+function getGiftDiamonds(data) {
+    if (data.gift && typeof data.gift.diamondCount === 'number') return data.gift.diamondCount;
+    if (data.giftDetails && typeof data.giftDetails.diamondCount === 'number') return data.giftDetails.diamondCount;
+    if (typeof data.diamondCount === 'number') return data.diamondCount;
+    return 0;
 }
 
 function addGift(data) {
     let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
     let giftName = (data.gift && data.gift.name) ? data.gift.name : 'gift';
-    let totalDiamonds = getDiamondValue(data);
+    let diamonds = getGiftDiamonds(data);
 
     // هدية 100+ 💎 => اطبع الصورة
-    if (totalDiamonds >= 100) {
+    if (diamonds >= 100) {
         addPhoto(data, 'gift');
         playSound(2);
-        toast(`🎁 ${userName} أرسل ${totalDiamonds} 💎 — تم طباعة الصورة`);
+        toast(`🎁 ${userName} أرسل ${diamonds} 💎 — تم طباعة الصورة`);
         return;
     }
 
-    // هدية أقل => شكر فقط
+    // هدية أقل (وردة، قلب، إلخ) => شكر فقط
     let msg;
     if (typeof MSG_GIFT !== 'undefined') {
         msg = MSG_GIFT.replace('|username|', sanitize(userName));
@@ -229,7 +250,14 @@ function addPhoto(data, reason) {
     let userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'Unknown';
     let photoUrl = getAvatarUrl(data.user);
     let label = reason === 'winner' ? '🏆 Winner!' : (reason === 'gift' ? '🎁 Gift' : '');
-    addContent(`<span class='photo-message'><img src='${sanitize(photoUrl)}' alt='${sanitize(userName)}' class='profile-photo' onerror="this.src='/assets/img/image.png'"/> <span class='photo-label'>${label}</span> <span class='photo-username'>${sanitize(userName)}</span></span>`);
+    addContent(
+        `<span class='photo-message'>` +
+        `<img src='${sanitize(photoUrl)}' alt='${sanitize(userName)}' class='profile-photo' ` +
+        `onerror="this.onerror=null; this.src='${FALLBACK_AVATAR}'"/> ` +
+        `<span class='photo-label'>${label}</span> ` +
+        `<span class='photo-username'>${sanitize(userName)}</span>` +
+        `</span>`
+    );
 }
 
 // ---- Socket events ----
