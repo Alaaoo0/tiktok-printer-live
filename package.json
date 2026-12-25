@@ -1,17 +1,24 @@
 {
-	"name": "tiktok-printer",
-	"version": "1.0.1",
-	"description": "Tiktok Printer",
-	"main": "server.js",
-	"dependencies": {
-		"dotenv": "^16.0.0",
-		"express": "^4.17.2",
-		"socket.io": "^4.4.1",
-		"tiktok-live-connector": "^2.0.0"
-	},
-	"scripts": {
-		"app": "node server.js"
-	},
-	"author": "alexdhg",
-	"type": "module"
+    "name": "tiktok-printer",
+    "version": "1.0.1",
+    "description": "Tiktok Printer — interactive guessing game for TikTok Live",
+    "main": "server.js",
+    "type": "module",
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "dependencies": {
+        "dotenv": "^16.0.0",
+        "express": "^4.17.2",
+        "socket.io": "^4.4.1",
+        "tiktok-live-connector": "^2.5.0"
+    },
+    "devDependencies": {
+        "socket.io-client": "^4.4.1"
+    },
+    "scripts": {
+        "app": "node server.js",
+        "sync-socket-client": "cp node_modules/socket.io-client/dist/socket.io.min.js public/assets/js/socket.io.js"
+    },
+    "author": "alexdhg"
 }
