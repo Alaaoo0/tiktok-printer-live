@@ -15,12 +15,12 @@
 <script type="text/javascript" src="../assets/js/app.js"></script>
 <style>
 html, body {
-	margin: 0;
-	padding: 0;
-	width: 100%;
-	height: 100%;
-	overflow: hidden;
-	background: #000;
+	margin: 0 !important;
+	padding: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	overflow: hidden !important;
+	background: #000 !important;
 }
 .main {
 	position: relative !important;
@@ -33,37 +33,40 @@ html, body {
 	margin: 0 !important;
 }
 .info {
-	direction: rtl;
-	text-align: right;
+	direction: rtl !important;
+	text-align: right !important;
 	position: fixed !important;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	z-index: 9999 !important;
+	top: 50% !important;
+	left: 0 !important;
+	right: 0 !important;
+	margin: 0 auto !important;
+	transform: translateY(-50%) !important;
+	z-index: 99999 !important;
 	pointer-events: auto !important;
-	width: min(92vw, 350px) !important;
-	max-height: 90dvh;
-	overflow-y: auto;
+	width: 88vw !important;
+	max-width: 340px !important;
+	max-height: 88dvh !important;
+	overflow-y: auto !important;
 	padding: 16px !important;
-	box-sizing: border-box;
-	background: rgba(255, 255, 255, 0.96);
-	color: #111;
-	border-radius: 16px;
-	box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+	box-sizing: border-box !important;
+	background: #ffffff !important;
+	color: #111 !important;
+	border-radius: 16px !important;
+	box-shadow: 0 10px 30px rgba(0,0,0,0.85) !important;
 }
 .info.hidden-panel {
 	display: none !important;
 }
 .info input, .info button, .info a, .info label {
 	position: relative !important;
-	z-index: 10000 !important;
+	z-index: 100000 !important;
 	pointer-events: auto !important;
-	touch-action: manipulation;
+	touch-action: manipulation !important;
 }
 .info button {
-	padding: 8px 12px;
-	font-weight: bold;
-	cursor: pointer;
+	padding: 8px 12px !important;
+	font-weight: bold !important;
+	cursor: pointer !important;
 }
 .container {
 	direction: ltr !important;
@@ -71,6 +74,7 @@ html, body {
 	z-index: 1 !important;
 	width: min(100vw, 520px) !important;
 	height: 100dvh !important;
+	margin: 0 auto !important;
 	overflow: hidden !important;
 }
 .background {
@@ -97,11 +101,11 @@ html, body {
 <div class="main" id="touchArea">
 <div class="info" id="controlPanel">
 <div class="mb-3" style="display:flex;justify-content:space-between;align-items:center;">
-<a href="/">← القائمة الرئيسية</a>
-<button type="button" onclick="togglePanel()" style="background:#eee;border:none;border-radius:6px;padding:4px 10px;">إخفاء ✕</button>
+<a href="/" style="color:#1e90ff;text-decoration:none;font-weight:bold;">← القائمة الرئيسية</a>
+<button type="button" onclick="togglePanel()" style="background:#eee;color:#111;border:none;border-radius:6px;padding:5px 10px;">إخفاء ✕</button>
 </div>
 <div style="font-size:12px;color:#555;margin-bottom:10px;text-align:center;">💡 اضغط <b>كبستين</b> على الشاشة لإخفاء أو إظهار هذه القائمة</div>
-<table class="mb-3">
+<table class="mb-3" style="width:100%;">
 <tr><td>الأبعاد</td><td>&nbsp;:&nbsp;</td><td id="gameSize">—</td></tr>
 <tr><td>حالة الدردشة</td><td>&nbsp;:&nbsp;</td><td id="stateText" style="font-weight:bold;color:#d63031;">غير متصل</td></tr>
 <tr><td>وقت اللعبة</td><td>&nbsp;:&nbsp;</td><td id="gameTimeout">—</td></tr>
@@ -111,17 +115,17 @@ html, body {
 <button id="btnPrepare" style="width:100%;background:#ff4757;color:#fff;border:none;border-radius:8px;padding:10px;font-size:15px;">▶ ابدأ اللعبة</button>
 </div>
 <div class="text-bold">إعدادات الطباعة:</div>
-<table class="mt-2 mb-3">
-<tr><td><input id="confComment" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confComment">التعليقات</label></td></tr>
-<tr><td><input id="confLike" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confLike">الإعجابات</label></td></tr>
-<tr><td><input id="confShare" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confShare">المشاركة والمتابعة</label></td></tr>
-<tr><td><input id="confJoin" type="checkbox"/>&nbsp;&nbsp;</td><td><label for="confJoin">انضمام الأعضاء</label></td></tr>
-<tr><td colspan="2"><button id="btnSave" class="mt-2" style="width:100%;border-radius:6px;">حفظ الإعدادات</button></td></tr>
+<table class="mt-2 mb-3" style="width:100%;">
+<tr><td style="width:24px;"><input id="confComment" type="checkbox" checked/></td><td><label for="confComment">التعليقات</label></td></tr>
+<tr><td><input id="confLike" type="checkbox" checked/></td><td><label for="confLike">الإعجابات</label></td></tr>
+<tr><td><input id="confShare" type="checkbox" checked/></td><td><label for="confShare">المشاركة والمتابعة</label></td></tr>
+<tr><td><input id="confJoin" type="checkbox"/></td><td><label for="confJoin">انضمام الأعضاء</label></td></tr>
+<tr><td colspan="2"><button id="btnSave" class="mt-2" style="width:100%;border-radius:6px;background:#dfe4ea;color:#111;border:none;">حفظ الإعدادات</button></td></tr>
 </table>
 <div class="text-bold">الدردشة المباشرة</div>
-<div class="mb-2 mt-2" style="display:flex;gap:5px;">
-<input id="targetUsername" type="text" placeholder="أدخل اسم المستخدم بدون @" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;"/>
-<button id="targetConnect" style="background:#2ed573;color:#000;border:none;border-radius:6px;padding:8px 14px;">اتصال</button>
+<div class="mb-2 mt-2" style="display:flex;flex-direction:column;gap:8px;">
+<input id="targetUsername" type="text" placeholder="أدخل اسم المستخدم بدون @" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #bbb;border-radius:6px;font-size:15px;"/>
+<button id="targetConnect" style="width:100%;background:#2ed573;color:#000;border:none;border-radius:6px;padding:10px;font-size:15px;">🔗 اتصال بالبث</button>
 </div>
 <div style="display:none">
 <audio id="sfx1" preload="none"><source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg"></audio>
@@ -164,7 +168,6 @@ function togglePanel() {
 	document.getElementById('controlPanel').classList.toggle('hidden-panel');
 }
 
-// إخفاء وإظهار القائمة عند الضغط مرتين (كبستين) على الشاشة
 var lastTap = 0;
 document.getElementById('touchArea').addEventListener('touchend', function(e) {
 	if (e.target.closest('#controlPanel')) return;
@@ -189,11 +192,9 @@ $(document).ready(function() {
 	adjustLayout();
 	$(window).on("resize", adjustLayout);
 
-	// حفظ اسم المستخدم تلقائياً
 	var savedUser = localStorage.getItem('saved_tiktok_username');
 	if (savedUser) $("#targetUsername").val(savedUser);
 
-	// تشغيل اللعبة تلقائياً إذا ضغطت اتصال قبل ابدأ اللعبة
 	$("#targetConnect").off("click").on("click", function() {
 		var user = $("#targetUsername").val().trim().replace(/^@/, '');
 		if (!user) {
