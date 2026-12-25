@@ -14,7 +14,6 @@ html, body {
 	justify-content: center;
 	position: relative;
 }
-/* مخفي على صفحة العرض — التحكم في control.html */
 .main .info {
 	display: none;
 }
@@ -177,4 +176,39 @@ html, body {
 	font-weight: 600;
 	z-index: 2000;
 	font-family: system-ui, sans-serif;
+}
+
+/* زر الرجوع العائم */
+.back-btn {
+	position: fixed;
+	top: 12px;
+	left: 12px;
+	z-index: 3000;
+	background: rgba(0, 0, 0, 0.55);
+	color: #fff;
+	padding: 8px 14px;
+	border-radius: 999px;
+	font-size: 0.85rem;
+	font-weight: 700;
+	font-family: system-ui, -apple-system, sans-serif;
+	text-decoration: none;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	opacity: 0.55;
+	transition: opacity 0.2s, transform 0.15s;
+}
+.back-btn:hover,
+.back-btn:active {
+	opacity: 1;
+	transform: scale(1.04);
+}
+.back-btn .arrow {
+	display: inline-block;
+	margin-inline-end: 4px;
+}
+
+/* إخفاء زر الرجوع في وضع OBS عبر ?clean=1 */
+body.clean .back-btn {
+	display: none;
 }
