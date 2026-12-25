@@ -15,8 +15,19 @@
                 <script type="text/javascript" src="../assets/js/socket.io.js"></script>
                 <script type="text/javascript" src="../assets/js/connection.js"></script>
                 <script type="text/javascript" src="../assets/js/app.js"></script>
+                <script type="text/javascript">
+                        if (new URLSearchParams(location.search).get('clean') === '1') {
+                                document.documentElement.classList.add('clean-pending');
+                                document.addEventListener('DOMContentLoaded', function () {
+                                        document.body.classList.add('clean');
+                                });
+                        }
+                </script>
         </head>
         <body>
+                <a href="/" class="back-btn" title="رجوع للصفحة الرئيسية">
+                        <span class="arrow">↩</span> رجوع
+                </a>
                 <div id="statusBadge">🔴 غير متصل</div>
                 <div class="main">
                         <div class="container">
@@ -45,7 +56,6 @@
                                 </div>
                         </div>
                 </div>
-                <!-- عناصر الصوت المخفية -->
                 <div style="display:none">
                         <audio id="sfx1" preload="none">
                                 <source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg">
