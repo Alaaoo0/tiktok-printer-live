@@ -1,90 +1,213 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-        <head>
-                <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                <title>Tiktok Printer — اللعبة</title>
-                <meta name="description" content="لعبة تخمين الكلمات لـ TikTok Live">
-                <meta name="author" content="adierebel">
-                <link rel="stylesheet" href="../assets/css/reset.css?v=1.0">
-                <link rel="stylesheet" href="../assets/css/style.css?v=1.0">
-                <script type="text/javascript" src="words_ar.js"></script>
-                <script type="text/javascript" src="msg_ar.js"></script>
-                <script type="text/javascript" src="../assets/tts/speakClient.js"></script>
-                <script type="text/javascript" src="../assets/js/jquery.js"></script>
-                <script type="text/javascript" src="../assets/js/socket.io.js"></script>
-                <script type="text/javascript" src="../assets/js/connection.js"></script>
-                <script type="text/javascript" src="../assets/js/app.js"></script>
-        </head>
-        <body>
-                <div class="main">
-                        <div class="info">
-                                <div class="mb-3">
-                                        <a href="/">القائمة</a>
-                                </div>
-                                <table class="mb-3">
-                                        <tr><td>الأبعاد</td><td>&nbsp;:&nbsp;</td><td id="gameSize">—</td></tr>
-                                        <tr><td>حالة الدردشة</td><td>&nbsp;:&nbsp;</td><td id="stateText">غير متصل</td></tr>
-                                        <tr><td>وقت اللعبة</td><td>&nbsp;:&nbsp;</td><td id="gameTimeout">—</td></tr>
-                                        <tr><td>الكلمات المتبقية</td><td>&nbsp;:&nbsp;</td><td id="gameWords">—</td></tr>
-                                </table>
-                                <div class="mb-3">
-                                        <button id="btnPrepare">ابدأ اللعبة</button>
-                                </div>
-                                <div class="text-bold">إعدادات الطباعة:</div>
-                                <table class="mt-2 mb-3">
-                                        <tr><td><input id="confComment" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confComment">التعليقات</label></td></tr>
-                                        <tr><td><input id="confLike" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confLike">الإعجابات</label></td></tr>
-                                        <tr><td><input id="confShare" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confShare">المشاركة والمتابعة</label></td></tr>
-                                        <tr><td><input id="confJoin" type="checkbox"/>&nbsp;&nbsp;</td><td><label for="confJoin">انضمام الأعضاء</label></td></tr>
-                                        <tr><td colspan="2"><button id="btnSave" class="mt-2">حفظ</button></td></tr>
-                                </table>
-                                <div class="text-bold">الدردشة المباشرة</div>
-                                <div class="mb-3 mt-2">
-                                        <input id="targetUsername" type="text" placeholder="أدخل @اسم_المستخدم" style="width:140px;"/>
-                                        <button id="targetConnect">اتصال</button>
-                                </div>
-                                <div>
-                                        <audio id="sfx1" preload="none" style="display:none">
-                                                <source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg">
-                                        </audio>
-                                        <audio id="sfx2" preload="none" style="display:none">
-                                                <source src="../assets/sounds/printer_gift.mp3" type="audio/mpeg">
-                                        </audio>
-                                        <audio id="sfx3" preload="none" style="display:none">
-                                                <source src="../assets/sounds/printer_winner.mp3" type="audio/mpeg">
-                                        </audio>
-                                        <audio id="sfx4" preload="none" style="display:none">
-                                                <source src="../assets/sounds/yey.mp3" type="audio/mpeg">
-                                        </audio>
-                                        <audio id="tts" preload="none" style="display:none"></audio>
-                                </div>
-                        </div>
-                        <div class="container">
-                                <video class="background" autoplay muted loop playsinline>
-                                        <source src="../assets/media/background.mp4" type="video/mp4">
-                                </video>
-                                <div class="printer">
-                                        <table class="table">
-                                                <tr>
-                                                        <td id="paperContainer">
-                                                                <div id="paper" class="paper"></div>
-                                                        </td>
-                                                </tr>
-                                                <tr class="bottom-container">
-                                                        <td class="bottom-wrapper">
-                                                                <div class="bottom-bar">
-                                                                        <div class="bottom-content">
-                                                                                <div id="textGuess" class="text-guess blink">***</div>
-                                                                                <div class="text-caption">💬 اكتب <span class="text-bold">الكلمة</span></div>
-                                                                                <div class="text-caption" style="margin-bottom: 0rem;">🙋‍♀️🙋‍♂️ خمّن الكلمة لطباعة صورتك</div>
-                                                                        </div>
-                                                                </div>
-                                                        </td>
-                                                </tr>
-                                        </table>
-                                </div>
-                        </div>
-                </div>
-        </body>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tiktok Printer — اللعبة</title>
+<link rel="stylesheet" href="../assets/css/reset.css?v=1.0">
+<link rel="stylesheet" href="../assets/css/style.css?v=1.0">
+<script type="text/javascript" src="../assets/js/words_ar.js"></script>
+<script type="text/javascript" src="../assets/js/msg_ar.js"></script>
+<script type="text/javascript" src="../assets/tts/speakClient.js"></script>
+<script type="text/javascript" src="../assets/js/jquery.js"></script>
+<script type="text/javascript" src="../assets/js/socket.io.js"></script>
+<script type="text/javascript" src="../assets/js/connection.js"></script>
+<script type="text/javascript" src="../assets/js/app.js"></script>
+<style>
+html, body {
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	min-height: 100%;
+	overflow-x: hidden;
+	overflow-y: auto;
+	background: #111;
+}
+.main {
+	display: flex !important;
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	width: 100vw !important;
+	min-height: 100dvh !important;
+	gap: 12px;
+	padding: 8px;
+	box-sizing: border-box;
+}
+.info {
+	direction: rtl;
+	text-align: right;
+	position: relative !important;
+	z-index: 9999 !important;
+	pointer-events: auto !important;
+	width: min(94vw, 320px) !important;
+	padding: 12px !important;
+	box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.95);
+	color: #111;
+	border-radius: 12px;
+	box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+.info input, .info button, .info a, .info label {
+	position: relative !important;
+	z-index: 10000 !important;
+	pointer-events: auto !important;
+	touch-action: manipulation;
+}
+.info button {
+	padding: 6px 12px;
+	font-weight: bold;
+	cursor: pointer;
+}
+.container {
+	direction: ltr !important;
+	position: relative !important;
+	z-index: 1 !important;
+	width: min(94vw, 480px) !important;
+	height: 92dvh !important;
+	overflow: hidden !important;
+	border-radius: 12px;
+}
+.background {
+	pointer-events: none !important;
+	width: 100% !important;
+	height: 100% !important;
+	object-fit: cover !important;
+}
+.printer {
+	direction: ltr !important;
+	width: 100% !important;
+	height: 100% !important;
+}
+.paper .item {
+	direction: rtl;
+	text-align: right;
+}
+.bottom-content {
+	direction: rtl;
+}
+</style>
+</head>
+<body>
+<div class="main">
+<div class="info">
+<div class="mb-3">
+<a href="/">← القائمة الرئيسية</a>
+</div>
+<table class="mb-3">
+<tr><td>الأبعاد</td><td>&nbsp;:&nbsp;</td><td id="gameSize">—</td></tr>
+<tr><td>حالة الدردشة</td><td>&nbsp;:&nbsp;</td><td id="stateText" style="font-weight:bold;color:#d63031;">غير متصل</td></tr>
+<tr><td>وقت اللعبة</td><td>&nbsp;:&nbsp;</td><td id="gameTimeout">—</td></tr>
+<tr><td>الكلمات المتبقية</td><td>&nbsp;:&nbsp;</td><td id="gameWords">—</td></tr>
+</table>
+<div class="mb-3">
+<button id="btnPrepare" style="width:100%;background:#ff4757;color:#fff;border:none;border-radius:6px;padding:8px;">▶ ابدأ اللعبة</button>
+</div>
+<div class="text-bold">إعدادات الطباعة:</div>
+<table class="mt-2 mb-3">
+<tr><td><input id="confComment" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confComment">التعليقات</label></td></tr>
+<tr><td><input id="confLike" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confLike">الإعجابات</label></td></tr>
+<tr><td><input id="confShare" type="checkbox" checked/>&nbsp;&nbsp;</td><td><label for="confShare">المشاركة والمتابعة</label></td></tr>
+<tr><td><input id="confJoin" type="checkbox"/>&nbsp;&nbsp;</td><td><label for="confJoin">انضمام الأعضاء</label></td></tr>
+<tr><td colspan="2"><button id="btnSave" class="mt-2" style="width:100%;">حفظ الإعدادات</button></td></tr>
+</table>
+<div class="text-bold">الدردشة المباشرة</div>
+<div class="mb-3 mt-2" style="display:flex;gap:5px;">
+<input id="targetUsername" type="text" placeholder="أدخل @اسم_المستخدم" style="flex:1;padding:6px;"/>
+<button id="targetConnect" style="background:#2ed573;border:none;border-radius:6px;">اتصال</button>
+</div>
+<div style="display:none">
+<audio id="sfx1" preload="none"><source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg"></audio>
+<audio id="sfx2" preload="none"><source src="../assets/sounds/printer_gift.mp3" type="audio/mpeg"></audio>
+<audio id="sfx3" preload="none"><source src="../assets/sounds/printer_winner.mp3" type="audio/mpeg"></audio>
+<audio id="sfx4" preload="none"><source src="../assets/sounds/yey.mp3" type="audio/mpeg"></audio>
+<audio id="tts" preload="none"></audio>
+</div>
+</div>
+<div class="container">
+<video class="background" autoplay muted loop playsinline>
+<source src="../assets/media/background.mp4" type="video/mp4">
+</video>
+<div class="printer">
+<table class="table">
+<tr>
+<td id="paperContainer">
+<div id="paper" class="paper"></div>
+</td>
+</tr>
+<tr class="bottom-container">
+<td class="bottom-wrapper">
+<div class="bottom-bar">
+<div class="bottom-content">
+<div id="textGuess" class="text-guess blink">***</div>
+<div class="text-caption">💬 اكتب <span class="text-bold">الكلمة</span></div>
+<div class="text-caption" style="margin-bottom: 0rem;">🙋‍♀️🙋‍♂️ خمّن الكلمة لطباعة صورتك</div>
+</div>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+// ضبط ارتفاع الورقة ومنع app.js من تخريب عرض الطابعة على التابلت
+$(document).ready(function() {
+	function adjustLayout() {
+		var paperHeight = $("#paperContainer").outerHeight() + 7;
+		$("#paper").outerHeight(paperHeight);
+		$(".container, .background, .printer").css("width", "");
+	}
+	adjustLayout();
+	$(window).on("resize", adjustLayout);
+});
+
+// توحيد الحروف العربية (الهمزات، التاء المربوطة، الياء، وإزالة التشكيل)
+function normalizeArabic(str) {
+	if (!str) return '';
+	return str.toString().trim().toLowerCase()
+		.replace(/[\u064B-\u065F\u0640]/g, '')
+		.replace(/[أإآ]/g, 'ا')
+		.replace(/ة/g, 'ه')
+		.replace(/ى/g, 'ي')
+		.replace(/\s+/g, ' ');
+}
+
+// استخراج نص التعليق بشكل صحيح مهما كان شكل البيانات القادمة من تيك توك
+function extractCommentText(data) {
+	if (!data) return '';
+	return data.comment || data.text || (data.data && data.data.comment) || '';
+}
+
+window.addMessage = function(data, msg) {
+	var realMsg = msg || extractCommentText(data);
+	var userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'مشاهد';
+	var safeMsg = sanitize(realMsg);
+	if (!safeMsg) return;
+
+	if (confComment) {
+		addContent("<span style='font-weight: bold;'>" + sanitize(userName) + "</span>: " + safeMsg);
+		playSound(1);
+	}
+};
+
+window.checkWinner = function(data, msg) {
+	var realMsg = msg || extractCommentText(data);
+	if (typeof gameSelectedWord === 'string' && typeof realMsg === 'string') {
+		var target = normalizeArabic(gameSelectedWord);
+		var userMsg = normalizeArabic(realMsg);
+		if (target.length > 0 && (userMsg === target || userMsg.includes(target))) {
+			addPhoto(data, "winner");
+			playSound(4);
+			var userName = (data.user && (data.user.uniqueId || data.user.nickname)) ? (data.user.uniqueId || data.user.nickname) : 'الفائز';
+			var tssMsg = MSG_WINNER.replace("|username|", userName);
+			speakTTS(tssMsg);
+			loadGame();
+		}
+	}
+};
+</script>
+</body>
 </html>
