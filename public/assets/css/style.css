@@ -21,7 +21,6 @@
 	top:0;
 	bottom:0;
 	object-fit: cover;
-	display:absolute;
 	z-index: 1;
 }
 .printer {
