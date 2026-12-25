@@ -1,312 +1,175 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-	<title>Tiktok Printer — اللعبة</title>
-	<meta name="description" content="لعبة تخمين الكلمات لـ TikTok Live">
-	<link rel="stylesheet" href="../assets/css/reset.css?v=1.0">
-	<link rel="stylesheet" href="../assets/css/style.css?v=1.0">
-	<script type="text/javascript" src="../assets/js/words_ar.js"></script>
-	<script type="text/javascript" src="../assets/js/msg_ar.js"></script>
-	<script type="text/javascript" src="../assets/tts/speakClient.js"></script>
-	<script type="text/javascript" src="../assets/js/jquery.js"></script>
-	<script type="text/javascript" src="../assets/js/socket.io.js"></script>
-	<script type="text/javascript" src="../assets/js/connection.js"></script>
-	<script type="text/javascript" src="../assets/js/app.js"></script>
-	<style>
-		html, body {
-			margin: 0;
-			padding: 0;
-			width: 100%;
-			height: 100%;
-			overflow: hidden;
-			background: #000;
-		}
-		.main {
-			display: flex !important;
-			justify-content: center !important;
-			align-items: center !important;
-			width: 100vw !important;
-			height: 100vh !important;
-			height: 100dvh !important;
-			padding: 0 !important;
-			margin: 0 !important;
-		}
-		.container {
-			position: relative !important;
-			width: 100% !important;
-			height: 100% !important;
-			max-width: 100vw !important;
-			max-height: 100dvh !important;
-			display: flex !important;
-			justify-content: center !important;
-			align-items: center !important;
-			margin: 0 !important;
-		}
-		.background {
-			position: absolute !important;
-			top: 0;
-			left: 0;
-			width: 100% !important;
-			height: 100% !important;
-			object-fit: cover !important;
-			z-index: 1;
-		}
-		.printer {
-			position: relative !important;
-			z-index: 2;
-			width: min(94vw, 520px) !important;
-			height: 96dvh !important;
-			display: flex !important;
-			flex-direction: column !important;
-			justify-content: flex-end !important;
-		}
-		.printer .table {
-			width: 100% !important;
-			height: 100% !important;
-		}
-		.text-guess {
-			font-size: clamp(1.3rem, 5vw, 2.2rem) !important;
-		}
-		.text-caption {
-			font-size: clamp(0.85rem, 3.2vw, 1.1rem) !important;
-		}
-		#floatingSettingsBtn {
-			position: fixed;
-			top: 14px;
-			left: 14px;
-			z-index: 9999;
-			background: rgba(20, 20, 25, 0.8);
-			color: #fff;
-			border: 1px solid rgba(255, 255, 255, 0.3);
-			border-radius: 50px;
-			padding: 10px 16px;
-			font-size: 15px;
-			font-weight: bold;
-			cursor: pointer;
-			backdrop-filter: blur(6px);
-			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-		}
-		.info-modal {
-			display: none;
-			position: fixed;
-			inset: 0;
-			z-index: 10000;
-			background: rgba(0, 0, 0, 0.82);
-			backdrop-filter: blur(5px);
-			justify-content: center;
-			align-items: center;
-			padding: 16px;
-		}
-		.info-modal.open {
-			display: flex !important;
-		}
-		.info-card {
-			background: #18191f;
-			color: #fff;
-			border: 1px solid #333;
-			border-radius: 16px;
-			width: 100%;
-			max-width: 440px;
-			max-height: 88dvh;
-			overflow-y: auto;
-			padding: 20px;
-			font-family: system-ui, -apple-system, sans-serif;
-		}
-		.info-header {
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			border-bottom: 1px solid #2e303a;
-			padding-bottom: 12px;
-			margin-bottom: 15px;
-		}
-		.info-header h3 {
-			margin: 0;
-			font-size: 1.15rem;
-		}
-		.close-btn {
-			background: #ff4757;
-			color: #fff;
-			border: none;
-			border-radius: 8px;
-			padding: 6px 12px;
-			font-size: 14px;
-			font-weight: bold;
-			cursor: pointer;
-		}
-		.setting-section {
-			background: #22242c;
-			border-radius: 12px;
-			padding: 12px;
-			margin-bottom: 14px;
-		}
-		.setting-title {
-			font-weight: bold;
-			font-size: 0.95rem;
-			margin-bottom: 10px;
-			color: #00f2fe;
-		}
-		.info-card input[type="text"],
-		.info-card textarea {
-			width: 100%;
-			box-sizing: border-box;
-			background: #121318;
-			color: #fff;
-			border: 1px solid #3d404d;
-			border-radius: 8px;
-			padding: 10px;
-			font-size: 15px;
-			margin-bottom: 8px;
-		}
-		.info-card textarea {
-			min-height: 110px;
-			resize: vertical;
-			line-height: 1.5;
-		}
-		.action-btn {
-			width: 100%;
-			padding: 11px;
-			border: none;
-			border-radius: 8px;
-			font-size: 15px;
-			font-weight: bold;
-			cursor: pointer;
-			margin-top: 4px;
-		}
-		.btn-connect { background: #2ed573; color: #000; }
-		.btn-start { background: #ff4757; color: #fff; font-size: 16px; }
-		.btn-save { background: #1e90ff; color: #fff; }
-		.btn-fullscreen { background: #ffa502; color: #000; }
-		.status-table { width: 100%; font-size: 14px; }
-		.status-table td { padding: 4px 0; }
-		.checkbox-row {
-			display: flex;
-			align-items: center;
-			gap: 10px;
-			margin-bottom: 8px;
-			font-size: 14px;
-		}
-		.checkbox-row input { width: 18px; height: 18px; }
-		.hint-text {
-			font-size: 12px;
-			color: #aaa;
-			margin-bottom: 8px;
-			line-height: 1.4;
-		}
-	</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tiktok Printer — اللعبة</title>
+<link rel="stylesheet" href="../assets/css/reset.css?v=1.0">
+<link rel="stylesheet" href="../assets/css/style.css?v=1.0">
+<script src="../assets/js/words_ar.js"></script>
+<script src="../assets/js/msg_ar.js"></script>
+<script src="../assets/tts/speakClient.js"></script>
+<script src="../assets/js/jquery.js"></script>
+<script src="../assets/js/socket.io.js"></script>
+<script src="../assets/js/connection.js"></script>
+<script src="../assets/js/app.js"></script>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; }
+.main { display: flex !important; justify-content: center !important; align-items: center !important; width: 100vw !important; height: 100dvh !important; padding: 0 !important; margin: 0 !important; }
+.container { position: relative !important; width: min(100vw, 560px) !important; height: 100dvh !important; max-width: 100vw !important; max-height: 100dvh !important; display: flex !important; justify-content: center !important; align-items: center !important; margin: 0 auto !important; }
+.background { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover !important; z-index: 1; }
+.printer { position: relative !important; z-index: 2; width: 92% !important; height: 96dvh !important; display: flex !important; flex-direction: column !important; justify-content: flex-end !important; }
+.printer .table { width: 100% !important; height: 100% !important; }
+.text-guess { font-size: clamp(1.3rem, 5vw, 2.2rem) !important; }
+.text-caption { font-size: clamp(0.85rem, 3.2vw, 1.1rem) !important; }
+
+#floatingSettingsBtn {
+	position: fixed; top: 14px; left: 14px; z-index: 9999;
+	background: rgba(20, 20, 25, 0.85); color: #fff;
+	border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50px;
+	padding: 10px 16px; font-size: 15px; font-weight: bold; cursor: pointer;
+	backdrop-filter: blur(6px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+	transition: opacity 0.25s ease;
+}
+#floatingSettingsBtn.hidden-btn {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.info-modal { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px); justify-content: center; align-items: center; padding: 16px; }
+.info-modal.open { display: flex !important; }
+.info-card { background: #18191f; color: #fff; border: 1px solid #333; border-radius: 16px; width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto; padding: 18px; font-family: system-ui, -apple-system, sans-serif; }
+.info-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2e303a; padding-bottom: 10px; margin-bottom: 14px; }
+.info-header h3 { margin: 0; font-size: 1.1rem; }
+.close-btn { background: #ff4757; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
+.setting-section { background: #22242c; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.setting-title { font-weight: bold; font-size: 0.95rem; margin-bottom: 8px; color: #00f2fe; }
+.info-card input[type="text"], .info-card textarea { width: 100%; box-sizing: border-box; background: #121318; color: #fff; border: 1px solid #3d404d; border-radius: 8px; padding: 10px; font-size: 15px; margin-bottom: 8px; }
+.info-card textarea { min-height: 100px; resize: vertical; line-height: 1.5; }
+.action-btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 4px; }
+.btn-connect { background: #2ed573; color: #000; }
+.btn-start { background: #ff4757; color: #fff; font-size: 16px; }
+.btn-save { background: #1e90ff; color: #fff; }
+.btn-fullscreen { background: #ffa502; color: #000; }
+.status-table { width: 100%; font-size: 14px; margin-bottom: 8px; }
+.status-table td { padding: 3px 0; }
+.checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
+.checkbox-row input { width: 18px; height: 18px; }
+.hint-text { font-size: 12px; color: #aaa; margin-bottom: 8px; line-height: 1.4; }
+</style>
 </head>
 <body>
-	<button id="floatingSettingsBtn" onclick="openSettings()">⚙️ الإعدادات</button>
+<button id="floatingSettingsBtn" onclick="openSettings()">⚙️ الإعدادات</button>
 
-	<div id="settingsModal" class="info-modal">
-		<div class="info-card">
-			<div class="info-header">
-				<h3>⚙️ إعدادات اللعبة والبث</h3>
-				<button class="close-btn" onclick="closeSettings()">إغلاق ✕</button>
-			</div>
+<div id="settingsModal" class="info-modal">
+<div class="info-card">
+<div class="info-header"><h3>⚙️ إعدادات اللعبة والبث</h3><button class="close-btn" onclick="closeSettings()">إخلاق ✕</button></div>
+<div class="hint-text" style="text-align:center;color:#ffd32a;">💡 تلميح: اضغط مرتين (كبستين) على الشاشة لإظهار أو إخفاء زر الإعدادات أثناء البث</div>
 
-			<div class="setting-section">
-				<button class="action-btn btn-fullscreen" onclick="toggleFullScreen()">⛶ تكبير / تصغير ملء الشاشة</button>
-			</div>
+<div class="setting-section"><button class="action-btn btn-fullscreen" onclick="toggleFullScreen()">⛶ تكبير / تصغير ملء الشاشة</button></div>
 
-			<div class="setting-section">
-				<div class="setting-title">1. ربط حساب تيك توك (TikTok Live)</div>
-				<input id="targetUsername" type="text" placeholder="أدخل @اسم_المستخدم هنا" />
-				<button id="targetConnect" class="action-btn btn-connect">اتصال بالبث</button>
-			</div>
+<div class="setting-section">
+<div class="setting-title">1. ابدأ اللعبة أولاً</div>
+<table class="status-table">
+<tr><td>حالة الدردشة:</td><td id="stateText">غير متصل</td></tr>
+<tr><td>وقت اللعبة:</td><td id="gameTimeout">—</td></tr>
+<tr><td>الكلمات المتبقية:</td><td id="gameWords">—</td></tr>
+<tr style="display:none;"><td>الأبعاد:</td><td id="gameSize">—</td></tr>
+</table>
+<button id="btnPrepare" class="action-btn btn-start">▶ ابدأ / إعادة تشغيل اللعبة</button>
+</div>
 
-			<div class="setting-section">
-				<div class="setting-title">2. التحكم بالجولة</div>
-				<table class="status-table mb-2">
-					<tr><td>حالة الدردشة:</td><td id="stateText">غير متصل</td></tr>
-					<tr><td>وقت اللعبة:</td><td id="gameTimeout">—</td></tr>
-					<tr><td>الكلمات المتبقية:</td><td id="gameWords">—</td></tr>
-					<tr><td>الأبعاد:</td><td id="gameSize">—</td></tr>
-				</table>
-				<button id="btnPrepare" class="action-btn btn-start" onclick="closeSettings()">▶ ابدأ / إعادة تشغيل اللعبة</button>
-			</div>
+<div class="setting-section">
+<div class="setting-title">2. ربط حساب تيك توك (TikTok Live)</div>
+<input id="targetUsername" type="text" placeholder="أدخل @اسم_المستخدم هنا" />
+<button id="targetConnect" class="action-btn btn-connect">اتصال بالبث</button>
+</div>
 
-			<div class="setting-section">
-				<div class="setting-title">3. إضافة كلماتك الخاصة</div>
-				<div class="hint-text">اكتب كل كلمة في سطر. يمكنك كتابة التلميح قبل الكلمة باستخدام علامة <b>|</b> مثل: <b>حيوان|أسد</b> أو الكلمة مباشرة مثل: <b>تفاحة</b></div>
-				<textarea id="customWordsInput" placeholder="حيوان|أسد&#10;فاكهة|تفاحة"></textarea>
-				<button class="action-btn btn-save" onclick="saveCustomWords()">💾 حفظ الكلمات وتطبيقها</button>
-				<button class="action-btn" style="background:#444;color:#fff;margin-top:6px;" onclick="resetDefaultWords()">استعادة كلمات الملف الأصلي</button>
-			</div>
+<div class="setting-section">
+<div class="setting-title">3. إضافة كلماتك الخاصة</div>
+<div class="hint-text">اكتب كل كلمة في سطر. اكتب التلميح قبل الكلمة بعلامة <b>|</b> مثل: <b>حيوان|أسد</b> أو الكلمة مباشرة مثل: <b>تفاحة</b></div>
+<textarea id="customWordsInput" placeholder="حيوان|أسد&#10;فاكهة|تفاحة"></textarea>
+<button class="action-btn btn-save" onclick="saveCustomWords()">💾 حفظ الكلمات وتطبيقها</button>
+<button class="action-btn" style="background:#444;color:#fff;margin-top:6px;" onclick="resetDefaultWords()">استعادة كلمات الملف الأصلي</button>
+</div>
 
-			<div class="setting-section">
-				<div class="setting-title">4. إعدادات التفاعل والطباعة</div>
-				<div class="checkbox-row"><input id="confComment" type="checkbox" checked/><label for="confComment">طباعة التعليقات</label></div>
-				<div class="checkbox-row"><input id="confLike" type="checkbox" checked/><label for="confLike">طباعة الإعجابات</label></div>
-				<div class="checkbox-row"><input id="confShare" type="checkbox" checked/><label for="confShare">المشاركة والمتابعة</label></div>
-				<div class="checkbox-row"><input id="confJoin" type="checkbox"/><label for="confJoin">انضمام الأعضاء</label></div>
-				<button id="btnSave" class="action-btn btn-save">حفظ إعدادات الطباعة</button>
-			</div>
+<div class="setting-section">
+<div class="setting-title">4. إعدادات التفاعل والطباعة</div>
+<div class="checkbox-row"><input id="confComment" type="checkbox" checked/><label for="confComment">طباعة التعليقات</label></div>
+<div class="checkbox-row"><input id="confLike" type="checkbox" checked/><label for="confLike">طباعة الإعجابات</label></div>
+<div class="checkbox-row"><input id="confShare" type="checkbox" checked/><label for="confShare">المشاركة والمتابعة</label></div>
+<div class="checkbox-row"><input id="confJoin" type="checkbox"/><label for="confJoin">انضمام الأعضاء</label></div>
+<button id="btnSave" class="action-btn btn-save">حفظ إعدادات الطباعة</button>
+</div>
 
-			<div style="text-align:center;">
-				<a href="/" style="color:#aaa;text-decoration:none;font-size:14px;">← العودة للقائمة الرئيسية</a>
-			</div>
-		</div>
-	</div>
+<div style="text-align:center;"><a href="/" style="color:#aaa;text-decoration:none;font-size:14px;">← العودة للقائمة الرئيسية</a></div>
+</div>
+</div>
 
-	<div style="display:none">
-		<audio id="sfx1" preload="none"><source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg"></audio>
-		<audio id="sfx2" preload="none"><source src="../assets/sounds/printer_gift.mp3" type="audio/mpeg"></audio>
-		<audio id="sfx3" preload="none"><source src="../assets/sounds/printer_winner.mp3" type="audio/mpeg"></audio>
-		<audio id="sfx4" preload="none"><source src="../assets/sounds/yey.mp3" type="audio/mpeg"></audio>
-		<audio id="tts" preload="none"></audio>
-	</div>
+<div style="display:none">
+<audio id="sfx1" preload="none"><source src="../assets/sounds/printer_comment.mp3" type="audio/mpeg"></audio>
+<audio id="sfx2" preload="none"><source src="../assets/sounds/printer_gift.mp3" type="audio/mpeg"></audio>
+<audio id="sfx3" preload="none"><source src="../assets/sounds/printer_winner.mp3" type="audio/mpeg"></audio>
+<audio id="sfx4" preload="none"><source src="../assets/sounds/yey.mp3" type="audio/mpeg"></audio>
+<audio id="tts" preload="none"></audio>
+</div>
 
-	<div class="main">
-		<div class="container">
-			<video class="background" autoplay muted loop playsinline>
-				<source src="../assets/media/background.mp4" type="video/mp4">
-			</video>
-			<div class="printer">
-				<table class="table">
-					<tr>
-						<td id="paperContainer">
-							<div id="paper" class="paper"></div>
-						</td>
-					</tr>
-					<tr class="bottom-container">
-						<td class="bottom-wrapper">
-							<div class="bottom-bar">
-								<div class="bottom-content">
-									<div id="textGuess" class="text-guess blink">***</div>
-									<div class="text-caption">💬 اكتب <span class="text-bold">الكلمة</span></div>
-									<div class="text-caption" style="margin-bottom: 0rem;">🙋‍♀️🙋‍♂️ خمّن الكلمة لطباعة صورتك</div>
-								</div>
-							</div>
-						</td>
-					</tr>
-				</table>
-			</div>
-		</div>
-	</div>
+<div class="main" id="gameScreen">
+<div class="container">
+<video class="background" autoplay muted loop playsinline><source src="../assets/media/background.mp4" type="video/mp4"></video>
+<div class="printer">
+<table class="table">
+<tr><td id="paperContainer"><div id="paper" class="paper"></div></td></tr>
+<tr class="bottom-container"><td class="bottom-wrapper"><div class="bottom-bar"><div class="bottom-content">
+<div id="textGuess" class="text-guess blink">***</div>
+<div class="text-caption">💬 اكتب <span class="text-bold">الكلمة</span></div>
+<div class="text-caption" style="margin-bottom:0;">🙋‍♀️🙋‍♂️ خمّن الكلمة لطباعة صورتك</div>
+</div></div></td></tr>
+</table>
+</div>
+</div>
+</div>
 
-	<script>
-		function openSettings() {
-			document.getElementById('settingsModal').classList.add('open');
-			var saved = localStorage.getItem('custom_tiktok_words');
-			var fallback = (typeof DEFAULT_WORDS !== 'undefined') ? DEFAULT_WORDS : WORDS;
-			document.getElementById('customWordsInput').value = saved ? saved : fallback.join('\n');
-			var savedUser = localStorage.getItem('saved_tiktok_username');
-			if (savedUser && !document.getElementById('targetUsername').value) {
-				document.getElementById('targetUsername').value = savedUser;
-			}
-		}
+<script>
+// الحفاظ على مقاس الشاشة المثالي ومنع app.js من تصغير العرض
+$(document).ready(function() {
+	function fixPaperHeight() {
+		var paperHeight = $("#paperContainer").outerHeight() + 7;
+		$("#paper").outerHeight(paperHeight);
+		$(".container, .background, .printer").css("width", "");
+	}
+	fixPaperHeight();
+	$(window).on("resize", fixPaperHeight);
 
-		function closeSettings() {
-			document.getElementById('settingsModal').classList.remove('open');
-		}
+	// عند الضغط على ابدأ اللعبة: تحديث الكلمات وإغلاق الإعدادات وإخفاء الزر
+	$("#btnPrepare").on("click", function() {
+		if (typeof gameWords !== 'undefined') gameWords = [];
+		setTimeout(function() {
+			closeSettings();
+		}, 150);
+	});
+});
 
-		document.getElementById('targetConnect').addEventListener('click', function() {
-			var user = document.getElementById('targetUsername').value.trim();
-			if (user) {
-				localStorage.setItem('saved_tiktok_username', user);
-			}
-		});
+function openSettings() {
+	var btn = document.getElementById('floatingSettingsBtn');
+	btn.classList.remove('hidden-btn');
+	document.getElementById('settingsModal').classList.add('open');
+	var saved = localStorage.getItem('custom_tiktok_words');
+	var fallback = (typeof DEFAULT_WORDS !== 'undefined') ? DEFAULT_WORDS : WORDS;
+	document.getElementById('customWordsInput').value = saved ? saved : fallback.join('\n');
+	var savedUser = localStorage.getItem('saved_tiktok_username');
+	if (savedUser && !document.getElementById('targetUsername').value) {
+		document.getElementById('targetUsername').value = savedUser;
+	}
+}
 
+function closeSettings() {
+	document.getElementById('settingsModal').classList.remove('open');
+	// إخفاء زر الإعدادات تلقائياً عند إغلاق النافذة ليكون البث نظيفاً
+	document.getElementById('floatingSettingsBtn').classList.add('hidden-btn');
+}
+
+// إظهار أو إخفاء زر الإعدادات عند الضغط مرتين (كبستين) على الشاشة
+var lastTapTime = 0;
+document.getElementById('gameScreen').addEventListener('click', function(e) {
+	var currentTime = new Date().getTime();
