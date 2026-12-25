@@ -5,59 +5,145 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>التحكم — TikTok Printer</title>
 <style>
-  body { font-family: system-ui; background: #111; color: #fff; padding: 20px; }
-  input, button { font-size: 1rem; padding: 10px; margin: 5px 0; width: 100%; border-radius: 8px; border: 1px solid #444; }
-  button { background: #4caf50; color: #fff; border: none; cursor: pointer; }
-  .box { max-width: 400px; margin: 0 auto; }
-  .status { padding: 10px; background: #222; border-radius: 8px; margin: 10px 0; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #111;
+    color: #fff;
+    padding: 20px;
+    margin: 0;
+    min-height: 100vh;
+  }
+  .box { max-width: 440px; margin: 0 auto; }
+  h2 { text-align: center; margin-bottom: 16px; }
+  .status {
+    padding: 12px;
+    background: #222;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .status.connected { background: #1b4d1b; color: #4caf50; }
+  .status.disconnected { background: #4d1b1b; color: #ff6b6b; }
+  .status.ended { background: #333; color: #aaa; }
+  input[type="text"] {
+    width: 100%;
+    font-size: 1rem;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #333;
+    background: #1a1a1a;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  button {
+    width: 100%;
+    font-size: 1rem;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: #fff;
+  }
+  #btnConnect { background: #4caf50; }
+  #btnStart { background: #e53935; }
+  #btnSave { background: #1976d2; }
+  button:active { transform: scale(0.98); }
+  .section-title {
+    margin: 20px 0 8px;
+    font-weight: 700;
+    color: #ffd700;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: #1a1a1a;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  label input { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
 <div class="box">
   <h2>🎛️ التحكم</h2>
-  <div class="status" id="status">غير متصل</div>
-  <input id="username" placeholder="@اسم_المستخدم" />
+  <div id="status" class="status disconnected">🔴 غير متصل</div>
+
+  <div class="section-title">اتصال البث</div>
+  <input id="username" type="text" placeholder="@اسم_المستخدم" autocomplete="off" />
   <button id="btnConnect">🔗 اتصال بالبث</button>
+
+  <div class="section-title">اللعبة</div>
   <button id="btnStart">▶️ ابدأ اللعبة</button>
+
+  <div class="section-title">إعدادات الطباعة</div>
+  <label><input type="checkbox" id="confComment" checked> 💬 التعليقات</label>
+  <label><input type="checkbox" id="confLike" checked> ❤️ الإعجابات</label>
+  <label><input type="checkbox" id="confShare" checked> 📤 المشاركة والمتابعة</label>
+  <label><input type="checkbox" id="confJoin"> 🙋 انضمام الأعضاء</label>
   <button id="btnSave">💾 حفظ الإعدادات</button>
-  <div>
-    <label><input type="checkbox" id="confComment" checked> التعليقات</label><br>
-    <label><input type="checkbox" id="confLike" checked> الإعجابات</label><br>
-    <label><input type="checkbox" id="confShare" checked> المشاركة</label><br>
-    <label><input type="checkbox" id="confJoin"> انضمام الأعضاء</label>
-  </div>
 </div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
 const statusEl = document.getElementById('status');
 
-socket.on('connect', () => { statusEl.textContent = '🟢 متصل بالسيرفر'; });
-socket.on('disconnect', () => { statusEl.textContent = '🔴 مفصول'; });
-socket.on('tiktokConnected', (state) => { statusEl.textContent = `🟢 متصل بالبث — Room ${state.roomId}`; });
-socket.on('tiktokDisconnected', (reason) => { statusEl.textContent = `🔴 ${reason}`; });
-socket.on('streamEnd', () => { statusEl.textContent = '⏹️ انتهى البث'; });
+function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status ' + cls;
+}
+
+socket.on('connect', () => {
+    setStatus('🟢 متصل بالسيرفر', 'connected');
+});
+
+socket.on('disconnect', () => {
+    setStatus('🔴 مفصول عن السيرفر', 'disconnected');
+});
+
+socket.on('tiktokConnected', (state) => {
+    setStatus('🟢 متصل بالبث — Room ' + (state && state.roomId ? state.roomId : ''), 'connected');
+});
+
+socket.on('tiktokDisconnected', (reason) => {
+    setStatus('🔴 ' + (reason || 'انقطع الاتصال'), 'disconnected');
+});
+
+socket.on('streamEnd', () => {
+    setStatus('⏹️ انتهى البث', 'ended');
+});
 
 document.getElementById('btnConnect').onclick = () => {
-  const username = document.getElementById('username').value.trim();
-  if (!username) return alert('أدخل اسم المستخدم');
-  socket.emit('setUniqueId', username, { enableExtendedGiftInfo: true });
+    const username = document.getElementById('username').value.trim().replace(/^@/, '');
+    if (!username) {
+        setStatus('⚠️ أدخل اسم المستخدم أولاً', 'disconnected');
+        return;
+    }
+    setStatus('⏳ جاري الاتصال...', 'ended');
+    socket.emit('setUniqueId', username, { enableExtendedGiftInfo: true });
 };
 
 document.getElementById('btnStart').onclick = () => {
-  socket.emit('control', { action: 'startGame' });
+    socket.emit('control', { action: 'startGame' });
 };
 
 document.getElementById('btnSave').onclick = () => {
-  socket.emit('control', {
-    action: 'saveSettings',
-    settings: {
-      confComment: document.getElementById('confComment').checked,
-      confLike: document.getElementById('confLike').checked,
-      confShare: document.getElementById('confShare').checked,
-      confJoin: document.getElementById('confJoin').checked,
-    }
-  });
+    socket.emit('control', {
+        action: 'saveSettings',
+        settings: {
+            confComment: document.getElementById('confComment').checked,
+            confLike: document.getElementById('confLike').checked,
+            confShare: document.getElementById('confShare').checked,
+            confJoin: document.getElementById('confJoin').checked,
+        }
+    });
 };
 </script>
 </body>
