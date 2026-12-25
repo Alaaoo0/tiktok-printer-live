@@ -31,3 +31,12 @@ var WORDS = [
 	// مشاعر
 	"شعور|سعيد", "شعور|حزين", "شعور|غاضب", "شعور|متفاجئ", "شعور|خائف", "شعور|متحمس", "شعور|ملول"
 ];
+
+var DEFAULT_WORDS = WORDS.slice();
+var savedCustomWords = localStorage.getItem('custom_tiktok_words');
+if (savedCustomWords && savedCustomWords.trim().length > 0) {
+	var parsedLines = savedCustomWords.split('\n').map(function(w) { return w.trim(); }).filter(function(w) { return w.length > 0; });
+	if (parsedLines.length > 0) {
+		WORDS = parsedLines.map(function(line) { return line.indexOf('|') !== -1 ? line : "كلمة|" + line; });
+	}
+}
