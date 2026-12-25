@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحكم — TikTok Printer</title>
+<style>
+  body { font-family: system-ui; background: #111; color: #fff; padding: 20px; }
+  input, button { font-size: 1rem; padding: 10px; margin: 5px 0; width: 100%; border-radius: 8px; border: 1px solid #444; }
+  button { background: #4caf50; color: #fff; border: none; cursor: pointer; }
+  .box { max-width: 400px; margin: 0 auto; }
+  .status { padding: 10px; background: #222; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>🎛️ التحكم</h2>
+  <div class="status" id="status">غير متصل</div>
+  <input id="username" placeholder="@اسم_المستخدم" />
+  <button id="btnConnect">🔗 اتصال بالبث</button>
+  <button id="btnStart">▶️ ابدأ اللعبة</button>
+  <button id="btnSave">💾 حفظ الإعدادات</button>
+  <div>
+    <label><input type="checkbox" id="confComment" checked> التعليقات</label><br>
+    <label><input type="checkbox" id="confLike" checked> الإعجابات</label><br>
+    <label><input type="checkbox" id="confShare" checked> المشاركة</label><br>
+    <label><input type="checkbox" id="confJoin"> انضمام الأعضاء</label>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const statusEl = document.getElementById('status');
+
+socket.on('connect', () => { statusEl.textContent = '🟢 متصل بالسيرفر'; });
+socket.on('disconnect', () => { statusEl.textContent = '🔴 مفصول'; });
+socket.on('tiktokConnected', (state) => { statusEl.textContent = `🟢 متصل بالبث — Room ${state.roomId}`; });
+socket.on('tiktokDisconnected', (reason) => { statusEl.textContent = `🔴 ${reason}`; });
+socket.on('streamEnd', () => { statusEl.textContent = '⏹️ انتهى البث'; });
+
+document.getElementById('btnConnect').onclick = () => {
+  const username = document.getElementById('username').value.trim();
+  if (!username) return alert('أدخل اسم المستخدم');
+  socket.emit('setUniqueId', username, { enableExtendedGiftInfo: true });
+};
+
+document.getElementById('btnStart').onclick = () => {
+  socket.emit('control', { action: 'startGame' });
+};
+
+document.getElementById('btnSave').onclick = () => {
+  socket.emit('control', {
+    action: 'saveSettings',
+    settings: {
+      confComment: document.getElementById('confComment').checked,
+      confLike: document.getElementById('confLike').checked,
+      confShare: document.getElementById('confShare').checked,
+      confJoin: document.getElementById('confJoin').checked,
+    }
+  });
+};
+</script>
+</body>
+</html>
